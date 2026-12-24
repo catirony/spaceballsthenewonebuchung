@@ -754,6 +754,9 @@
     document.getElementById("btn-edit-again").addEventListener("click", () => {
       successCard.classList.add("hidden");
       formCard.classList.remove("hidden");
+      if (isAuthorized) {
+        submitBtn.disabled = false;
+      }
     });
 
     document.getElementById("ticket-form").addEventListener("submit", async e => {
