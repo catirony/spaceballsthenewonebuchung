@@ -1,61 +1,815 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Geschenk einlösen</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- Suchmaschinen aussperren -->
+  <meta name="robots" content="noindex, nofollow" />
+  <title>SPACEBALLS: Das Kinoticket</title>
+
+  <!-- Retro Sci-Fi Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS (OpenStreetMap ohne API-Key) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
   <style>
-    body { font-family: sans-serif; text-align: center; padding: 2rem; max-width: 480px; margin: auto; }
-    button { background: #0070f3; color: white; border: none; padding: 1rem 1.5rem; font-size: 1.1rem; border-radius: 8px; cursor: pointer; margin-top: 1rem; }
-    button:disabled { background: #999; }
-    p { color: #444; line-height: 1.5; }
+    :root {
+      --bg-space: #07080f;
+      --card-bg: rgba(16, 20, 36, 0.92);
+      --gold: #ffd000;
+      --gold-dark: #c99e00;
+      --red: #ff2a4b;
+      --cyan: #00f0ff;
+      --text: #f4f6fb;
+      --muted: #9aa5c4;
+      --border: rgba(255, 208, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background-color: var(--bg-space);
+      background-image:
+        radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
+        radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+        radial-gradient(rgba(255,208,0,.4), rgba(255,255,255,.1) 2px, transparent 3px);
+      background-size: 550px 550px, 350px 350px, 250px 250px;
+      background-position: 0 0, 40px 60px, 130px 270px;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Schottenmuster / Ludicrous Speed Overlay */
+    #plaid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      /* Klassisches Rot-Gelb-Grün-Blau Schottenmuster */
+      background-color: #b81d24;
+      background-image:
+        repeating-linear-gradient(90deg, rgba(0, 75, 45, 0.55) 0 28px, transparent 28px 56px, rgba(15, 35, 95, 0.55) 56px 84px, transparent 84px 112px),
+        repeating-linear-gradient(0deg, rgba(0, 75, 45, 0.55) 0 28px, transparent 28px 56px, rgba(15, 35, 95, 0.55) 56px 84px, transparent 84px 112px),
+        repeating-linear-gradient(90deg, transparent 0 12px, rgba(255, 215, 0, 0.65) 12px 15px, transparent 15px 56px),
+        repeating-linear-gradient(0deg, transparent 0 12px, rgba(255, 215, 0, 0.65) 12px 15px, transparent 15px 56px);
+      animation: plaidZoom 0.35s linear infinite;
+    }
+
+    #plaid-overlay.active {
+      display: flex;
+    }
+
+    @keyframes plaidZoom {
+      0% { background-position: 0 0, 0 0, 0 0, 0 0; }
+      100% { background-position: 112px 112px, 112px 112px, 112px 112px, 112px 112px; }
+    }
+
+    .plaid-banner {
+      background: rgba(0, 0, 0, 0.85);
+      border: 3px solid var(--gold);
+      padding: 20px 28px;
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.9);
+    }
+
+    .plaid-banner h2 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--gold);
+      font-size: 1.5rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto 48px;
+    }
+
+    /* Header & Yogurt Merch Gag */
+    header {
+      text-align: center;
+      padding: 20px 12px 16px;
+    }
+
+    .merch-tag {
+      display: inline-block;
+      background: rgba(255, 208, 0, 0.14);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.75rem, 6vw, 2.4rem);
+      color: var(--gold);
+      text-shadow: 0 0 18px rgba(255, 208, 0, 0.45), 3px 3px 0 #8a1c1c;
+      letter-spacing: 1.5px;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* Ticket Voucher Badge */
+    .ticket-voucher {
+      background: linear-gradient(135deg, #1b2240 0%, #101426 100%);
+      border: 2px dashed var(--gold);
+      border-radius: 16px;
+      padding: 16px;
+      margin: 16px 0;
+      position: relative;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .ticket-voucher strong {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--cyan);
+      font-size: 1.05rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* Countdown */
+    .countdown-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .countdown-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .cd-item {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 8px 4px;
+    }
+
+    .cd-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--gold);
+      display: block;
+    }
+
+    .cd-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* Card / Form */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    textarea {
+      width: 100%;
+      background: rgba(7, 10, 20, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 1rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.18);
+    }
+
+    /* Map Controls */
+    .map-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(0, 240, 255, 0.22);
+    }
+
+    #map {
+      height: 230px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.2);
+      margin-bottom: 10px;
+      z-index: 1;
+    }
+
+    .map-status {
+      font-size: 0.8rem;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      min-height: 1.2em;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Luftschutzschild Code */
+    .shield-box {
+      background: rgba(255, 42, 75, 0.08);
+      border: 1px solid rgba(255, 42, 75, 0.4);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .code-buttons {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .code-btn {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: var(--text);
+      padding: 10px 0;
+      border-radius: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .code-btn:active {
+      background: var(--gold);
+      color: #000;
+    }
+
+    /* Submit Button */
+    .btn-ludicrous {
+      width: 100%;
+      background: linear-gradient(135deg, #ff2a4b 0%, #b80d28 100%);
+      color: #fff;
+      border: 2px solid var(--gold);
+      padding: 16px;
+      border-radius: 12px;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 42, 75, 0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .btn-ludicrous:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(255, 208, 0, 0.5);
+    }
+
+    .btn-ludicrous:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.7);
+    }
+
+    /* Lock & Confirmation States */
+    .alert-lock {
+      background: rgba(255, 42, 75, 0.16);
+      border: 2px solid var(--red);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .alert-lock h3 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--red);
+      margin-bottom: 6px;
+    }
+
+    .success-card {
+      text-align: center;
+    }
+
+    .success-card h2 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .summary-list {
+      text-align: left;
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 16px 0;
+      border: 1px solid rgba(255, 208, 0, 0.25);
+    }
+
+    .summary-list p {
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 24px;
+    }
   </style>
 </head>
 <body>
-  <h2>🎁 Geschenk einlösen</h2>
-  <p>Klicke auf den Button, um deinen Gutschein mit aktuellem Datum und Standort per E-Mail einzulösen.</p>
-  <button id="btn" onclick="einloesen()">Jetzt per E-Mail einlösen</button>
-  <p id="status"></p>
+
+  <!-- Schottenmuster Animation Overlay -->
+  <div id="plaid-overlay" aria-hidden="true">
+    <div class="plaid-banner">
+      <h2>Sie sind auf Schottenmuster übergegangen!</h2>
+      <p style="margin-top:8px; color:#fff;">Nachricht wird mit wahnsinniger Geschwindigkeit übermittelt...</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="merch-tag">Merchandising! Merchandising!</div>
+      <h1>SPACEBALLS<br>DAS KINOTICKET</h1>
+      <p class="subtitle">Nach „Spaceballs: Das T-Shirt“ und „Spaceballs: Der Flammenwerfer“ – jetzt endlich der NFC-Gutschein!</p>
+    </header>
+
+    <div class="ticket-voucher">
+      <strong>🎟️ GUTSCHEIN FÜR 2 KINOTICKETS</strong>
+      <span>Für <b>Spaceballs: The New One</b> – inklusive galaktischer Begleitung!</span>
+    </div>
+
+    <!-- Live Countdown bis zum Kinostart (22.04.2027) -->
+    <div class="countdown-box" id="countdown-box">
+      <div class="countdown-title">Zeit bis zum offiziellen Kinostart (22. April 2027)</div>
+      <div class="countdown-grid">
+        <div class="cd-item"><span class="cd-num" id="cd-days">--</span><span class="cd-label">Tage</span></div>
+        <div class="cd-item"><span class="cd-num" id="cd-hours">--</span><span class="cd-label">Std</span></div>
+        <div class="cd-item"><span class="cd-num" id="cd-mins">--</span><span class="cd-label">Min</span></div>
+        <div class="cd-item"><span class="cd-num" id="cd-secs">--</span><span class="cd-label">Sek</span></div>
+      </div>
+    </div>
+
+    <!-- Warnung bei fehlendem/falschem NFC-Token -->
+    <div id="nfc-lock-banner" class="alert-lock hidden">
+      <h3>⛔ ZUGRIFF VERWEIGERT</h3>
+      <p>Lord Helmchen hat die Kombination geändert! Bitte scanne den originalen <b>NFC-Tag</b> auf deinem Geschenk, um das Ticket-Formular freizuschalten.</p>
+    </div>
+
+    <!-- Hauptformular -->
+    <main class="card" id="form-card">
+      <form id="ticket-form">
+        <!-- Web3Forms Konfiguration -->
+        <input type="hidden" name="access_key" id="web3forms-key" value="a0992a68-e18a-439c-97c7-c81518dfcaaa" />
+        <input type="hidden" name="subject" value="🚀 Spaceballs Kinoticket-Einlösung!" />
+        <input type="hidden" name="from_name" value="Spaceballs NFC Ticket" />
+        <!-- Unsichtbarer Spam-Honeypot -->
+        <input type="checkbox" name="botcheck" style="display: none;" tabindex="-1" autocomplete="off" />
+
+        <!-- 1. Kino via Karte oder Text -->
+        <div class="form-group">
+          <label for="cinema">1. Wähle dein Kino</label>
+          <span class="hint">Suche Kinos in deiner Nähe auf der Karte oder tippe den Namen direkt ein.</span>
+          <div class="map-actions">
+            <button type="button" class="btn-secondary" id="btn-find-cinemas">📍 Kinos in der Nähe suchen</button>
+          </div>
+          <div id="map"></div>
+          <div class="map-status" id="map-status">Karte bereit. Tippe auf „Kinos in der Nähe suchen“ oder gib dein Kino unten ein.</div>
+          <input type="text" id="cinema" name="Kino" placeholder="z. B. Filmpalast am ZKM, Karlsruhe" required />
+        </div>
+
+        <!-- 2. Sitzplätze -->
+        <div class="form-group">
+          <label for="seats">2. Gewünschte Sitzplätze</label>
+          <span class="hint">Reihe, Platznummern oder Wunschbereich (z. B. „Mitte, Loge, Reihe 8 Platz 10 & 11“).</span>
+          <input type="text" id="seats" name="Sitzplaetze" placeholder="z. B. Reihe 8, Platz 10 & 11 (Loge)" required />
+        </div>
+
+        <!-- 3. Datum & Uhrzeit (Native Smartphone-Picker) -->
+        <div class="form-group">
+          <div class="row-2">
+            <div>
+              <label for="date">3. Datum</label>
+              <input type="date" id="date" name="Datum" min="2027-04-22" value="2027-04-22" required />
+            </div>
+            <div>
+              <label for="time">4. Uhrzeit</label>
+              <input type="time" id="time" name="Uhrzeit" value="20:00" required />
+            </div>
+          </div>
+          <span class="hint" style="margin-top:6px;">Frühestens ab dem Kinostart am 22.04.2027 wählbar.</span>
+        </div>
+
+        <!-- 4. Optionale Nachricht -->
+        <div class="form-group">
+          <label for="notes">5. Nachricht / Popcorn-Wünsche (optional)</label>
+          <textarea id="notes" name="Nachricht" rows="2" placeholder="Nachos, Getränke oder sonstige Befehle an den Wüstenkamm-Trupp..."></textarea>
+        </div>
+
+        <!-- 5. Luftschutzschild-Kombination (Anti-Spam & Gag) -->
+        <div class="form-group shield-box">
+          <label for="shield-code">🛡️ Luftschutzschild-Kombination eingeben</label>
+          <span class="hint">Nur ein Idiot hat so eine Kombination auf seinem Koffer! (Tipp: 1-2-3-4-5)</span>
+          <input type="text" id="shield-code" placeholder="Kombination eingeben..." inputmode="numeric" required />
+          <div class="code-buttons" aria-label="Schnelltasten">
+            <button type="button" class="code-btn" data-digit="1">1</button>
+            <button type="button" class="code-btn" data-digit="2">2</button>
+            <button type="button" class="code-btn" data-digit="3">3</button>
+            <button type="button" class="code-btn" data-digit="4">4</button>
+            <button type="button" class="code-btn" data-digit="5">5</button>
+            <button type="button" class="code-btn" id="clear-code" style="color:var(--red);">⌫</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-ludicrous" id="submit-btn">
+          🚀 Mit wahnsinniger Geschwindigkeit absenden
+        </button>
+      </form>
+    </main>
+
+    <!-- Bestätigungsansicht nach erfolgreichem Versand -->
+    <section class="card success-card hidden" id="success-card">
+      <h2>Möge der Saft mit dir sein!</h2>
+      <p>Deine Ticket-Anfrage ist erfolgreich eingegangen. Ich kümmere mich um die Reservierung!</p>
+      <div class="summary-list" id="summary-content"></div>
+      <button type="button" class="btn-secondary" id="btn-edit-again">✏️ Wunsch doch noch einmal ändern</button>
+    </section>
+
+    <footer>
+      SPACEBALLS: THE WEBPAGE • Möge der Saft mit euch sein!
+    </footer>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
   <script>
-    const EMPFAENGER = "deine-mail@beispiel.de"; // <-- HIER DEINE MAIL EINTRAGEN
+    // ==========================================
+    // KONFIGURATION (Hier deine Werte eintragen)
+    // ==========================================
+    const CONFIG = {
+      // 1. Deinen kostenlosen Access Key von https://web3forms.com eintragen:
+      WEB3FORMS_ACCESS_KEY: "DEIN_WEB3FORMS_ACCESS_KEY",
 
-    function sendeMail(standortText) {
-      const jetzt = new Date().toLocaleString("de-DE", { dateStyle: "full", timeStyle: "short" });
-      const betreff = encodeURIComponent("Geschenk-Gutschein eingelöst!");
-      const text = encodeURIComponent(
-        `Hallo!\n\nIch möchte meinen Gutschein einlösen.\n\nDatum & Uhrzeit: ${jetzt}\nStandort: ${standortText}\n\nViele Grüße`
-      );
-      window.location.href = `mailto:${EMPFAENGER}?subject=${betreff}&body=${text}`;
+      // 2. Geheimes Token für den NFC-Tag (URL wird dann z.B.: https://deinname.github.io/spaceballs/?ticket=helmchen12345)
+      // Setze auf null, falls du die Seite ohne Token testen möchtest.
+      REQUIRED_NFC_TOKEN: "helmchen12345",
+
+      // 3. Kinostart für Countdown & Mindestdatum
+      RELEASE_DATE: "2027-04-22T00:00:00"
+    };
+
+    document.getElementById("web3forms-key").value = CONFIG.WEB3FORMS_ACCESS_KEY;
+
+    // ==========================================
+    // 1. NFC-TOKEN PRÜFUNG
+    // ==========================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const providedToken = urlParams.get("ticket");
+    const submitBtn = document.getElementById("submit-btn");
+    const lockBanner = document.getElementById("nfc-lock-banner");
+
+    const isAuthorized = !CONFIG.REQUIRED_NFC_TOKEN || providedToken === CONFIG.REQUIRED_NFC_TOKEN;
+
+    if (!isAuthorized) {
+      lockBanner.classList.remove("hidden");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "🔒 Durch Luftschutzschild gesperrt";
     }
 
-    function einloesen() {
-      const btn = document.getElementById("btn");
-      const status = document.getElementById("status");
-      btn.disabled = true;
-      status.textContent = "Standort wird abgefragt...";
+    // ==========================================
+    // 2. LIVE COUNTDOWN BIS ZUM RELEASE
+    // ==========================================
+    const targetTime = new Date(CONFIG.RELEASE_DATE).getTime();
 
-      if (!navigator.geolocation) {
-        sendeMail("Nicht unterstützt");
+    function updateCountdown() {
+      const now = Date.now();
+      const diff = targetTime - now;
+
+      if (diff <= 0) {
+        document.getElementById("countdown-box").innerHTML =
+          "<strong style='color:var(--gold); font-family:Orbitron,sans-serif;'>🎬 DER FILM LÄUFT JETZT IM KINO!</strong>";
         return;
       }
 
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / 1000 / 60) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      document.getElementById("cd-days").textContent = String(days).padStart(2, "0");
+      document.getElementById("cd-hours").textContent = String(hours).padStart(2, "0");
+      document.getElementById("cd-mins").textContent = String(mins).padStart(2, "0");
+      document.getElementById("cd-secs").textContent = String(secs).padStart(2, "0");
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    // ==========================================
+    // 3. OPENSTREETMAP & KINOSUCHE (OVERPASS API)
+    // ==========================================
+    const map = L.map("map").setView([49.0069, 8.4037], 12); // Standardzentrum (z.B. Karlsruhe)
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    const markersLayer = L.layerGroup().addTo(map);
+    const mapStatus = document.getElementById("map-status");
+    const cinemaInput = document.getElementById("cinema");
+
+    async function loadCinemasAround(lat, lon) {
+      mapStatus.textContent = "Suche Kinos im Umkreis von 20 km...";
+      markersLayer.clearLayers();
+
+      const query = `
+        [out:json][timeout:15];
+        (
+          node["amenity"="cinema"](around:20000,${lat},${lon});
+          way["amenity"="cinema"](around:20000,${lat},${lon});
+        );
+        out center;
+      `;
+
+      try {
+        const res = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          body: query
+        });
+        const data = await res.json();
+
+        if (!data.elements || data.elements.length === 0) {
+          mapStatus.textContent = "Keine Kinos im 20-km-Radius gefunden. Bitte Namen manuell eingeben.";
+          return;
+        }
+
+        let count = 0;
+        data.elements.forEach(el => {
+          const cLat = el.lat || (el.center && el.center.lat);
+          const cLon = el.lon || (el.center && el.center.lon);
+          if (!cLat || !cLon) return;
+
+          const name = (el.tags && el.tags.name) ? el.tags.name : "Kino (ohne Namen)";
+          const city = (el.tags && (el.tags["addr:city"] || el.tags["addr:suburb"])) || "";
+          const fullLabel = city ? `${name}, ${city}` : name;
+
+          const marker = L.marker([cLat, cLon]).addTo(markersLayer);
+          marker.bindPopup(`<b>${name}</b><br><small>Antippen zum Auswählen</small>`);
+          marker.on("click", () => {
+            cinemaInput.value = fullLabel;
+            mapStatus.textContent = `Ausgewählt: ${fullLabel}`;
+          });
+          count++;
+        });
+
+        mapStatus.textContent = `${count} Kino(s) gefunden! Tippe auf einen Pin auf der Karte.`;
+      } catch (err) {
+        mapStatus.textContent = "Kinosuche gerade überlastet – bitte Kino einfach unten eintippen.";
+      }
+    }
+
+    document.getElementById("btn-find-cinemas").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        mapStatus.textContent = "Standort wird vom Browser nicht unterstützt. Bitte Kino eintippen.";
+        return;
+      }
+
+      mapStatus.textContent = "Ermittle deinen Standort...";
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(5);
-          const lon = pos.coords.longitude.toFixed(5);
-          sendeMail(`https://openstreetmap.org{lat}&mlon=${lon}#map=16/${lat}/${lon}`);
-          status.textContent = "E-Mail-App wird geöffnet...";
-          btn.disabled = false;
+        pos => {
+          const { latitude, longitude } = pos.coords;
+          map.setView([latitude, longitude], 12);
+          L.circleMarker([latitude, longitude], {
+            radius: 7,
+            color: "#00f0ff",
+            fillColor: "#00f0ff",
+            fillOpacity: 0.8
+          }).addTo(map).bindPopup("Dein Standort");
+
+          loadCinemasAround(latitude, longitude);
         },
         () => {
-          sendeMail("Nicht freigegeben / nicht verfügbar");
-          status.textContent = "E-Mail-App wird ohne Standort geöffnet...";
-          btn.disabled = false;
+          mapStatus.textContent = "Standortfreigabe verweigert. Du kannst dein Kino direkt eintippen.";
         },
-        { timeout: 8000 }
+        { enableHighAccuracy: false, timeout: 8000 }
       );
+    });
+
+    // Klick auf beliebigen Punkt auf der Karte als Fallback
+    map.on("click", e => {
+      if (!cinemaInput.value) {
+        cinemaInput.value = `Kino bei Koordinaten (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`;
+      }
+    });
+
+    // ==========================================
+    // 4. LUFTSCHUTZSCHILD-CODE (1-2-3-4-5)
+    // ==========================================
+    const shieldInput = document.getElementById("shield-code");
+    document.querySelectorAll(".code-btn[data-digit]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (shieldInput.value.length < 5) {
+          shieldInput.value += btn.dataset.digit;
+        }
+      });
+    });
+
+    document.getElementById("clear-code").addEventListener("click", () => {
+      shieldInput.value = "";
+    });
+
+    // ==========================================
+    // 5. FORMULAR-VERSAND & LOCALSTORAGE SCHUTZ
+    // ==========================================
+    const formCard = document.getElementById("form-card");
+    const successCard = document.getElementById("success-card");
+    const summaryContent = document.getElementById("summary-content");
+    const plaidOverlay = document.getElementById("plaid-overlay");
+    const STORAGE_KEY = "spaceballs_ticket_submission_v1";
+
+    function showConfirmation(data) {
+      formCard.classList.add("hidden");
+      successCard.classList.remove("hidden");
+      summaryContent.innerHTML = `
+        <p><strong>🎬 Kino:</strong> ${escapeHtml(data.Kino)}</p>
+        <p><strong>💺 Plätze:</strong> ${escapeHtml(data.Sitzplaetze)}</p>
+        <p><strong>📅 Datum:</strong> ${escapeHtml(data.Datum)}</p>
+        <p><strong>⏰ Uhrzeit:</strong> ${escapeHtml(data.Uhrzeit)} Uhr</p>
+        ${data.Nachricht ? `<p><strong>🍿 Notiz:</strong> ${escapeHtml(data.Nachricht)}</p>` : ""}
+      `;
     }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    // Prüfen, ob bereits abgesendet wurde
+    const savedSubmission = localStorage.getItem(STORAGE_KEY);
+    if (savedSubmission) {
+      try {
+        showConfirmation(JSON.parse(savedSubmission));
+      } catch (e) {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }
+
+    document.getElementById("btn-edit-again").addEventListener("click", () => {
+      successCard.classList.add("hidden");
+      formCard.classList.remove("hidden");
+    });
+
+    document.getElementById("ticket-form").addEventListener("submit", async e => {
+      e.preventDefault();
+
+      if (!isAuthorized) {
+        alert("Zugriff verweigert: Bitte über den NFC-Tag aufrufen.");
+        return;
+      }
+
+      if (shieldInput.value.trim() !== "12345") {
+        alert("Falsche Luftschutzschild-Kombination! Tipp: 1-2-3-4-5");
+        shieldInput.focus();
+        return;
+      }
+
+      if (CONFIG.WEB3FORMS_ACCESS_KEY === "DEIN_WEB3FORMS_ACCESS_KEY") {
+        alert("Hinweis für den Ersteller: Bitte trage zuerst deinen Web3Forms Access Key in der index.html ein!");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      plaidOverlay.classList.add("active");
+
+      const formData = new FormData(e.target);
+      const payload = Object.fromEntries(formData.entries());
+
+      try {
+        const response = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        // Mindestens 1,4 Sekunden Schottenmuster-Animation genießen lassen
+        await new Promise(r => setTimeout(r, 1400));
+        plaidOverlay.classList.remove("active");
+
+        if (result.success) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          showConfirmation(payload);
+        } else {
+          alert("Fehler beim Senden: " + (result.message || "Unbekannter Fehler"));
+          submitBtn.disabled = false;
+        }
+      } catch (error) {
+        plaidOverlay.classList.remove("active");
+        alert("Netzwerkfehler! Bitte prüfe deine Internetverbindung.");
+        submitBtn.disabled = false;
+      }
+    });
   </script>
 </body>
 </html>
